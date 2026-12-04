@@ -1,12 +1,13 @@
 import { supabase } from '@/lib/supabase'
+import AnimatedActivityIndicator from '@/src/components/AnimatedActivityIndicator'
 import AnimatedPropertyCard from '@/src/components/AnimatedPropertyCard'
 import FeaturedCard, { FeaturedCardProps } from '@/src/components/FeaturedCard'
+import { SimpleLogoLoader } from '@/src/components/SimpleLogoLoader'
 import { PropertyProps } from '@/src/types/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import React, { useCallback, useMemo, useState } from 'react'
 import {
-  ActivityIndicator,
   Dimensions,
   ScrollView,
   Text,
@@ -25,14 +26,14 @@ import Carousel, {
 } from 'react-native-reanimated-carousel'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-const SCALE_VALUES: [number, number, number] = [0.98,1,0.93]
+const SCALE_VALUES: [number, number, number] = [0.9, 1, 0.9]
 
 const Home = () => {
   const [featuredData, setFeaturedData] = useState<PropertyProps[]>([])
   const [recommendedData, setRecommendedData] = useState<PropertyProps[]>([])
   const [loading, setLoading] = useState(true)
   const [scrollEnabled, setScrollEnabled] = useState(true)
-  
+
   useFocusEffect(
     useCallback(() => {
       fetchData()
@@ -85,128 +86,139 @@ const Home = () => {
   const ITEM_HEIGHT = 140
 
   // 🔥 Memoise the header – it will NOT re-render when scrollEnabled changes
-  const listHeaderCmpt = useMemo(() => (
-    <View>
-      <Text className="text-2xl font-rubik-semiBold ml-10 mb-8 color-TextColorPrimary">
-        Featured Estates
-      </Text>
+  const listHeaderCmpt = useMemo(
+    () => (
+      <View>
+        <Text className='text-2xl font-rubik-semiBold ml-10 mb-8 color-TextColorPrimary'>
+          Featured Estates
+        </Text>
 
-      <Carousel
-        onConfigurePanGesture={gesture => {
-          'worklet'
-          gesture.activeOffsetX([-2, 2])
-          gesture.failOffsetY([-2, 2])
-        }}
-        ref={ref}
-        loop
-        autoPlay
-        autoPlayInterval={3000}
-        data={featuredData}
-        onProgressChange={progress}
-        // These callbacks now ONLY toggle state – carousel stays mounted
-        onScrollStart={() => setScrollEnabled(false)}
-        onScrollEnd={() => setScrollEnabled(true)}
-        style={{
-          width,
-          height: height * 0.34,
-          justifyContent: 'center',
-        }}
-        customAnimation={value => {
-          'worklet'
-          const scale = interpolate(
-            value,
-            [-1, 0, 1],
-            [0.5, 1, 0.5],
-            Extrapolation.CLAMP,
-          )
-          const translateX = interpolate(
-            value,
-            [-1, 0, 1],
-            [-width * 0.85, 0, width * 0.85],
-          )
-          const rotateZ = interpolate(value, [-1, 0, 1], [-8, 0, 8])
-          const opacity = interpolate(
-            value,
-            [-1, 0, 1],
-            [0.6, 1, 0.6],
-            Extrapolation.CLAMP,
-          )
-          const zIndex = interpolate(value, [-1, 0, 1], [5, 10, 5])
-
-          return {
-            transform: [{ scale }, { translateX }, { rotate: `${rotateZ}deg` }],
-            opacity,
-            zIndex,
-          }
-        }}
-        renderItem={({ item, animationValue }: FeaturedCardProps) => (
-          <FeaturedCard item={item} animationValue={animationValue} />
-        )}
-      />
-
-      <ScrollView
-        fadingEdgeLength={80}
-        centerContent
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ alignSelf: 'center', marginHorizontal: 50 }}
-        contentContainerStyle={{
-          paddingHorizontal: 30,
-          gap: 6,
-          marginTop: 12,
-        }}>
-        <Pagination.Custom
-          progress={progress}
+        <Carousel
+          onConfigurePanGesture={gesture => {
+            'worklet'
+            gesture.activeOffsetX([-2, 2])
+            gesture.failOffsetY([-2, 2])
+          }}
+          ref={ref}
+          loop
+          autoPlay
+          autoPlayInterval={3000}
           data={featuredData}
-          dotStyle={{
-            backgroundColor: 'rgba(0,0,0,0.2)',
-            borderRadius: 50,
-            width: 10,
-            height: 10,
+          onProgressChange={progress}
+          // These callbacks now ONLY toggle state – carousel stays mounted
+          onScrollStart={() => setScrollEnabled(false)}
+          onScrollEnd={() => setScrollEnabled(true)}
+          style={{
+            width,
+            height: height * 0.34,
+            justifyContent: 'center',
           }}
-          activeDotStyle={{
-            backgroundColor: 'rgba(255, 113, 76, 0.6)',
-            width: 20,
+          customAnimation={value => {
+            'worklet'
+            const scale = interpolate(
+              value,
+              [-1, 0, 1],
+              [0.5, 1, 0.5],
+              Extrapolation.CLAMP,
+            )
+            const translateX = interpolate(
+              value,
+              [-1, 0, 1],
+              [-width * 0.85, 0, width * 0.85],
+            )
+            const rotateZ = interpolate(value, [-1, 0, 1], [-8, 0, 8])
+            const opacity = interpolate(
+              value,
+              [-1, 0, 1],
+              [0.6, 1, 0.6],
+              Extrapolation.CLAMP,
+            )
+            const zIndex = interpolate(value, [-1, 0, 1], [5, 10, 5])
+
+            return {
+              transform: [
+                { scale },
+                { translateX },
+                { rotate: `${rotateZ}deg` },
+              ],
+              opacity,
+              zIndex,
+            }
           }}
-          containerStyle={{ gap: 6 }}
-          onPress={onPressPagination}
+          renderItem={({ item, animationValue }: FeaturedCardProps) => (
+            <FeaturedCard item={item} animationValue={animationValue} />
+          )}
         />
-      </ScrollView>
 
-      <View className="mx-9 my-6">
-        <View
-          style={{ boxShadow: '0px 0px 20px rgba(13, 60, 54, 0.2)' }}
-          className="flex-row justify-between items-center bg-white p-3 rounded-full">
-          <Ionicons name="search" size={25} color="black" />
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.push('/Search')}>
-            <Text className="font-rubik-regular text-SecondaryGry text-center text-base">
-              Search properties, locations etc..
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.5}
-            hitSlop={8}
-            onPress={() => router.push('/Search?openFilters=true')}
-            className=" p-1 rounded-xl">
-            <Ionicons name="filter" size={24} color="black" />
-          </TouchableOpacity>
+        <ScrollView
+          fadingEdgeLength={80}
+          centerContent
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ alignSelf: 'center', marginHorizontal: 50 }}
+          contentContainerStyle={{
+            paddingHorizontal: 30,
+            gap: 6,
+            marginTop: 12,
+          }}>
+          <Pagination.Custom
+            progress={progress}
+            data={featuredData}
+            dotStyle={{
+              backgroundColor: 'rgba(0,0,0,0.2)',
+              borderRadius: 50,
+              width: 10,
+              height: 10,
+            }}
+            activeDotStyle={{
+              backgroundColor: 'rgba(255, 113, 76, 0.6)',
+              width: 20,
+            }}
+            containerStyle={{ gap: 6 }}
+            onPress={onPressPagination}
+          />
+        </ScrollView>
+
+        <View className='mx-9 my-6'>
+          <View
+            style={{ boxShadow: '0px 0px 20px rgba(13, 60, 54, 0.2)' }}
+            className='flex-row justify-between items-center bg-white p-3 rounded-full'>
+            <Ionicons name='search' size={25} color='black' />
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => router.push('/Search')}>
+              <Text className='font-rubik-regular text-SecondaryGry text-center text-base'>
+                Search properties, locations etc..
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.5}
+              hitSlop={8}
+              onPress={() => router.push('/Search?openFilters=true')}
+              className=' p-1 rounded-xl'>
+              <Ionicons name='filter' size={24} color='black' />
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
 
-      <Text className="text-2xl font-rubik-semiBold ml-10 mb-8 color-TextColorPrimary">
-        Find Your Next Home
-      </Text>
-    </View>
-  ), [featuredData, width, height, onPressPagination])
+        <Text className='text-2xl font-rubik-semiBold ml-10 mb-8 color-TextColorPrimary'>
+          Find Your Next Home
+        </Text>
+      </View>
+    ),
+    [featuredData, width, height, onPressPagination],
+  )
 
   return (
-    <SafeAreaView className="flex-1">
-      {loading ? (
-        <View>
-          <ActivityIndicator size={'large'} color={'#18685f'} />
-          <Text className="text-center font-rubik-regular text-TextColorPrimary">
+    <SafeAreaView className='flex-1'>
+      {true ? (
+        <View className='flex-1 justify-center items-center px-6 gap-5'>
+          <View className='justify-center items-center'>
+          <SimpleLogoLoader />
+            <AnimatedActivityIndicator />
+          </View>
+
+          <Text className='text-center font-rubik-medium text-lg text-TextColorPrimary'>
             Loading Your Dream House, Please Wait ...
           </Text>
         </View>
@@ -227,7 +239,7 @@ const Home = () => {
               scaleValues={SCALE_VALUES}
             />
           )}
-          ItemSeparatorComponent={() => <View className="py-2"></View>}
+          ItemSeparatorComponent={() => <View className='py-2'></View>}
           removeClippedSubviews={true}
           maxToRenderPerBatch={10}
           windowSize={5}

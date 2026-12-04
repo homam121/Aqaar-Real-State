@@ -2,18 +2,23 @@ import { formatPrice } from '@/lib/utils'
 import Entypo from '@expo/vector-icons/Entypo'
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Image, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Image, Text, TouchableOpacity, View } from 'react-native'
 import { PropertyProps } from '../types/types'
 import { useRouter } from 'expo-router'
+import useSavedProperty from '@/hooks/useSavedProperty'
+import AnimatedActivityIndicator from './AnimatedActivityIndicator'
 
 interface PropertyCardProps {
   item: PropertyProps;
   showDescription?: boolean;
   showArea?:boolean;
+  showUnsaveButton?:boolean;
+  onUnsave?:()=>void
 }
 
-const PropertyCard = ({ item, showDescription ,showArea}: PropertyCardProps) => {
+const PropertyCard = ({ item, showDescription ,showArea,showUnsaveButton,onUnsave}: PropertyCardProps) => {
   const router = useRouter()
+  const {isSaved,saveLoading,toggleSave} =useSavedProperty(item.id,onUnsave)
   return (
     <TouchableOpacity
       className='gap-3 bg-white justify-between '
@@ -125,6 +130,21 @@ const PropertyCard = ({ item, showDescription ,showArea}: PropertyCardProps) => 
           </Text>
         </>
       )}
+
+      {showUnsaveButton&&(<View className='w-2/3 self-end'>
+        <TouchableOpacity
+                  activeOpacity={0.8}
+                  disabled={saveLoading}
+                  onPress={()=>{
+                    toggleSave()
+                  }}
+                  className='flex-row items-center justify-center gap-2 mb-2 py-3  mx-4 rounded-2xl bg-red-500'>
+                  {saveLoading?(<ActivityIndicator size={24} color='white'/>):(<Ionicons name='bookmark-outline' size={24} color='white' />)}
+                  <Text numberOfLines={1} className='font-rubik-semiBold text-lg text-white'>
+                    Remove
+                  </Text>
+                </TouchableOpacity>
+      </View>)}
     </TouchableOpacity>
   )
 }
