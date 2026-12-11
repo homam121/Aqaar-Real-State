@@ -26,29 +26,34 @@ const useSavedProperty = (propertyId:string,onUnsave?:()=>void) => {
     }
   }
 
-  const toggleSave= async ()=>{
-    try {
-        if(!userId||saveLoading) return
-        setSaveLoading(true)
-        if(isSaved){
-            await authSupabase.from("saved_properties").delete()
-            .eq('user_clerk_id',userId)
-            .eq('property_id',propertyId)
-            setIsSaved(false)
-            setSaveLoading(false)
-            onUnsave?.()
-        }
-        else{
-            await authSupabase.from("saved_properties").insert({"user_clerk_id":userId,"property_id":propertyId})
-            setIsSaved(true)
-            setSaveLoading(false)
-        }
-    } catch (error) {
-        console.log("Error catched from toggleSave:",error)
+  const toggleSave = async () => {
+  if (!userId || saveLoading) return
+  setSaveLoading(true)
+  try {
+    if (isSaved) {
+      const { error } = await authSupabase
+        .from('saved_properties')
+        .delete()
+        .eq('user_clerk_id', userId)
+        .eq('property_id', propertyId)
+      if (error) throw error
+      setIsSaved(false)
+      onUnsave?.()
+    } else {
+      const { error } = await authSupabase
+        .from('saved_properties')
+        .insert({ user_clerk_id: userId, property_id: propertyId })
+      if (error) throw error
+      setIsSaved(true)
     }
+  } catch (error) {
+    console.log('Error catched from toggleSave:', error)
+  } finally {
+    setSaveLoading(false)
   }
+}
 
-  return{saveLoading,isSaved,toggleSave}
+return { saveLoading, isSaved, toggleSave }
 }
 
 export default useSavedProperty

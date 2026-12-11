@@ -1,6 +1,6 @@
 import TextInputField from '@/src/components/TextInputField'
 import { useAuth, useSignIn } from '@clerk/clerk-expo'
-import { Link, useRouter } from 'expo-router'
+import { Link, Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
 import {
   ActivityIndicator,
@@ -84,8 +84,7 @@ const signIn = () => {
         await setActive({
           session: signIn.createdSessionId,
         })
-
-        router.replace('/Home')
+        return <Redirect href='/Home' />
       } else {
         console.error('onVerifyPress : sign up not completed', signIn)
       }

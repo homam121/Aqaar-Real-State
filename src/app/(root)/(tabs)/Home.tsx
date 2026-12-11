@@ -211,8 +211,8 @@ const Home = () => {
 
   return (
     <SafeAreaView className='flex-1'>
-      {true ? (
-        <View className='flex-1 justify-center items-center px-6 gap-5'>
+      {loading ? (
+        <View className='flex-1 justify-center items-center px-6 gap-32'>
           <View className='justify-center items-center'>
           <SimpleLogoLoader />
             <AnimatedActivityIndicator />

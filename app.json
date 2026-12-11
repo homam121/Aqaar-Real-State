@@ -37,7 +37,13 @@
         }
       ],
       "expo-image",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to fill in the property's coordinates."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

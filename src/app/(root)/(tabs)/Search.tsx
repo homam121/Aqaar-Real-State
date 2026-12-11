@@ -16,8 +16,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-
-const SCALE_VALUES: [number, number, number] = [0.95, 1, 0.95] 
+const SCALE_VALUES: [number, number, number] = [0.95, 1, 0.95]
 
 const Search = () => {
   const [loading, setLoading] = useState(false)
@@ -27,14 +26,14 @@ const Search = () => {
   const { search, type, bedrooms, maxPrice, minPrice, setSearch } =
     useFilterStore()
   const [searchField, setSearchField] = useState('')
-  const searchInputRef=useRef<TextInput>(null)
+  const searchInputRef = useRef<TextInput>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const activeFilters = [type, bedrooms, maxPrice, minPrice]
     .map(v => v !== null)
     .filter(Boolean).length
 
   useEffect(() => {
-    if(openFilters === 'true')  setShowModal(true) 
+    if (openFilters === 'true') setShowModal(true)
   }, [openFilters])
 
   const handleTextChange = useCallback(
@@ -60,31 +59,39 @@ const Search = () => {
   }, [search, type, bedrooms, maxPrice, minPrice])
 
   const fetchResult = async () => {
-    try{setLoading(true)
-    let query = supabase.from('properties').select('*')
-    if (search) {
-      query = query.or(
-        `title.ilike.%${search}%,city.ilike.%${search}%,description.ilike.%${search}%`,
-      )
-    }
-    if (type) {
-      query = query.eq('type', type)
-    }
-    if (bedrooms) {
-      query = query.eq('bedrooms', bedrooms)
-    }
-    if (minPrice) {
-      query = query.gte('price', minPrice)
-    }
-    if (maxPrice) {
-      query = query.lte('price', maxPrice)
-    }
-    const { data ,error} = await query.order('created_at', { ascending: false })
-    if(error) {console.error("Error in FetchResult: ",error.message)}
-    setResult(data ?? [])
-    }
-    catch(err){console.error('fetchResult function error',err)}
-    finally{
+    try {
+      setLoading(true)
+      let query = supabase.from('properties').select('*')
+      if (search) {
+        const safe = search.replace(/[,()%*\\]/g, ' ').trim()
+        if (safe) {
+          query = query.or(
+            `title.ilike.%${safe}%,city.ilike.%${safe}%,description.ilike.%${safe}%`,
+          )
+        }
+      }
+      if (type) {
+        query = query.eq('type', type)
+      }
+      if (bedrooms) {
+        query = query.eq('bedrooms', bedrooms)
+      }
+      if (minPrice) {
+        query = query.gte('price', minPrice)
+      }
+      if (maxPrice) {
+        query = query.lte('price', maxPrice)
+      }
+      const { data, error } = await query.order('created_at', {
+        ascending: false,
+      })
+      if (error) {
+        console.error('Error in FetchResult: ', error.message)
+      }
+      setResult(data ?? [])
+    } catch (err) {
+      console.error('fetchResult function error', err)
+    } finally {
       setLoading(false)
     }
   }
@@ -140,15 +147,17 @@ const Search = () => {
         <View>
           <View className='px-9 py-5'>
             <TouchableOpacity
-            hitSlop={5}
-            onPress={()=>{if(searchInputRef.current)searchInputRef.current.focus()}}
+              hitSlop={5}
+              onPress={() => {
+                if (searchInputRef.current) searchInputRef.current.focus()
+              }}
               activeOpacity={0.7}
               style={{ boxShadow: '0px 0px 20px rgba(13, 60, 54, 0.2)' }}
               className='flex-row justify-between items-center bg-white pl-5 p-3 rounded-full'>
               <Ionicons name='search' size={25} color='black' />
               <TextInput
-              ref={searchInputRef}
-                hitSlop={{left:10,right:0,top:10,bottom:10}}
+                ref={searchInputRef}
+                hitSlop={{ left: 10, right: 0, top: 10, bottom: 10 }}
                 selectionColor={'#FF714C'}
                 className='font-rubik-regular flex-1 text-TextColorPrimary text-base px-5'
                 placeholder='Search properties, locations etc..'
@@ -158,7 +167,7 @@ const Search = () => {
               />
               {searchField.trim() && (
                 <TouchableOpacity
-                  hitSlop={{left:10,right:0,top:10,bottom:10}}
+                  hitSlop={{ left: 10, right: 0, top: 10, bottom: 10 }}
                   className='mr-1'
                   onPress={() => {
                     setSearchField('')
@@ -173,7 +182,7 @@ const Search = () => {
               )}
               <TouchableOpacity
                 activeOpacity={0.5}
-                hitSlop={{left:0,right:10,top:10,bottom:10}}
+                hitSlop={{ left: 0, right: 10, top: 10, bottom: 10 }}
                 onPress={() => {
                   setShowModal(!showModal)
                 }}
@@ -217,7 +226,7 @@ const Search = () => {
     ),
     [ITEM_HEIGHT, scrollY],
   )
-  
+
   return (
     <SafeAreaView className='flex-1 gap-5'>
       <Animated.FlatList
@@ -232,7 +241,6 @@ const Search = () => {
         removeClippedSubviews={true}
         windowSize={5}
         initialNumToRender={8}
-        
       />
 
       <FiltersModal visible={showModal} onClose={() => setShowModal(false)} />
