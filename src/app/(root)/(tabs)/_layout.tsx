@@ -1,10 +1,14 @@
+import FloatingTabBar from '@/src/components/FloatingTabBar'
 import { useUserStore } from '@/store/userStore'
 import { Tabs } from 'expo-router'
 
 const TabsLayout = () => {
   const { isAdmin } = useUserStore()
   return (
-    <Tabs backBehavior='history' screenOptions={{ headerShown: false }}>
+    <Tabs
+      backBehavior='history'
+      tabBar={props => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}>
       <Tabs.Screen name='Home' />
       <Tabs.Screen name='Search' />
       <Tabs.Screen

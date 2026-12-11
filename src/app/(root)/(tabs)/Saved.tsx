@@ -267,7 +267,7 @@ const Saved = () => {
         </View>
       </View>
             )}
-            contentContainerStyle={{ paddingBottom: 20}}
+            contentContainerStyle={{ paddingBottom: 100}}
             showsVerticalScrollIndicator={false}
           />
         </View>

@@ -369,7 +369,7 @@ export default function CreateProperty() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className='flex-1'>
         <ScrollView
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps='handled'>
           <Text className='text-2xl font-rubik-semiBold text-TextColorPrimary ml-9 mt-3 mb-6'>

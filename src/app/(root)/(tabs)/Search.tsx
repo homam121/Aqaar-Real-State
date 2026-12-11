@@ -230,6 +230,7 @@ const Search = () => {
   return (
     <SafeAreaView className='flex-1 gap-5'>
       <Animated.FlatList
+      contentContainerStyle={{paddingBottom:100}}
         ListHeaderComponent={listStickyHeaderCmpt}
         stickyHeaderIndices={[0]}
         data={result}

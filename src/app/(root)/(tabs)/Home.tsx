@@ -224,6 +224,7 @@ const Home = () => {
         </View>
       ) : (
         <Animated.FlatList
+        contentContainerStyle={{paddingBottom:100}}
           scrollEnabled={scrollEnabled}
           nestedScrollEnabled={true}
           data={recommendedData}
