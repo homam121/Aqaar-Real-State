@@ -28,10 +28,14 @@ import {
   View,
 } from 'react-native'
 import ImageViewing from 'react-native-image-viewing'
-import {
+import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
+  useAnimatedStyle,
   useSharedValue,
+  withRepeat,
+  withTiming,
 } from 'react-native-reanimated'
 import Carousel, {
   ICarouselInstance,
@@ -62,6 +66,31 @@ const FIELD_STYLE = {
   borderRadius: 18,
   boxShadow: '0px 1px 3px rgba(0,0,0,0.25)',
 } as const
+
+// ─── Pulse block used across all skeletons ───
+const SkeletonBlock = ({
+  className,
+  style,
+}: {
+  className?: string
+  style?: any
+}) => {
+  const opacity = useSharedValue(0.5)
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    )
+  }, [])
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
+  return (
+    <Animated.View
+      className={`bg-gray-200 ${className ?? ''}`}
+      style={[style, animatedStyle]}
+    />
+  )
+}
 
 // ─── Edit-mode form ───
 
@@ -185,7 +214,6 @@ export default function ProductScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            // .select() so a policy-blocked delete (0 rows) is not a silent success
             const { data, error } = await authSupabase
               .from('properties')
               .delete()
@@ -449,8 +477,6 @@ export default function ProductScreen() {
 
     setSaving(true)
     try {
-      // .single() errors out when RLS blocks the update (0 rows), so a
-      // blocked save can never look like a success.
       const { data, error } = await authSupabase
         .from('properties')
         .update({
@@ -497,7 +523,6 @@ export default function ProductScreen() {
       ? property?.description
       : property?.description.slice(0, 200) + '...'
 
-  // In edit mode the map follows the committed draft coordinates
   const viewCoords = parseCoords(
     String(property?.latitude ?? ''),
     String(property?.longitude ?? ''),
@@ -511,6 +536,104 @@ export default function ProductScreen() {
 
   const typeOptions = TYPES.includes(form.type) ? TYPES : [form.type, ...TYPES]
 
+  // ─── Skeleton screen ───
+  if (loading) {
+    return (
+      <SafeAreaView className='flex-1 bg-white'>
+        <ScrollView
+          contentContainerStyle={{
+            paddingTop: 8,
+            paddingBottom: 40,
+            alignItems: 'center',
+          }}
+          showsVerticalScrollIndicator={false}>
+          <View
+            style={{
+              width: sliderWidth,
+              height: imageHeight,
+              borderRadius: 20,
+              overflow: 'hidden',
+            }}>
+            <SkeletonBlock className='h-full w-full' />
+          </View>
+
+          <View
+            style={{ width: sliderWidth }}
+            className='flex-row justify-between items-center my-3'>
+            <SkeletonBlock
+              className='h-6 w-20'
+              style={{
+                borderTopRightRadius: 16,
+                borderBottomLeftRadius: 16,
+              }}
+            />
+            <View className='flex-row gap-2'>
+              <SkeletonBlock
+                className='h-3 w-3'
+                style={{ borderRadius: 6 }}
+              />
+              <SkeletonBlock
+                className='h-3 w-6'
+                style={{ borderRadius: 6 }}
+              />
+              <SkeletonBlock
+                className='h-3 w-3'
+                style={{ borderRadius: 6 }}
+              />
+            </View>
+          </View>
+
+          <View style={{ width: sliderWidth }} className='px-2 mt-4 gap-3'>
+            <SkeletonBlock className='h-7 w-3/4 rounded-full' />
+            <SkeletonBlock className='h-4 w-full rounded-full' />
+            <SkeletonBlock className='h-4 w-11/12 rounded-full' />
+            <SkeletonBlock className='h-4 w-2/3 rounded-full' />
+            <SkeletonBlock className='h-7 w-32 self-end rounded-full mt-2' />
+          </View>
+
+          <View
+            style={{ width: sliderWidth }}
+            className='flex-row items-center justify-around my-4 py-4 rounded-2xl bg-gray-100'>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <View key={i} className='items-center gap-2'>
+                <SkeletonBlock
+                  className='h-6 w-6'
+                  style={{ borderRadius: 6 }}
+                />
+                <SkeletonBlock
+                  className='h-3 w-8'
+                  style={{ borderRadius: 6 }}
+                />
+              </View>
+            ))}
+          </View>
+
+          <View
+            style={{
+              width: sliderWidth,
+              height: 320,
+              borderRadius: 20,
+              overflow: 'hidden',
+            }}>
+            <SkeletonBlock className='h-full w-full' />
+          </View>
+
+          <View style={{ width: sliderWidth }} className='mt-5 gap-3'>
+            <SkeletonBlock
+              className='h-14 w-full'
+              style={{ borderRadius: 16 }}
+            />
+            <SkeletonBlock
+              className='h-14 w-full'
+              style={{ borderRadius: 16 }}
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
+
+  // ─── Real content ───
   return (
     <SafeAreaView className='flex-1 bg-white'>
       <KeyboardAvoidingView
@@ -521,78 +644,9 @@ export default function ProductScreen() {
           contentContainerClassName='grow mx-[4%]'
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps='handled'>
-          {/* Header */}
-          <View className='flex-row justify-between'>
-            <TouchableOpacity
-              onPress={isEditing ? handleCancelEdit : () => router.back()}
-              className='mt-1 mb-3'>
-              <Ionicons
-                name={isEditing ? 'close' : 'arrow-back-sharp'}
-                color={'#0D3C36'}
-                size={45}
-                className='ml-2'
-              />
-            </TouchableOpacity>
-
-            {isEditing ? (
-              <TouchableOpacity
-                onPress={handleSave}
-                disabled={!canSave}
-                hitSlop={8}>
-                {saving ? (
-                  <ActivityIndicator
-                    color='#FF714C'
-                    style={{ marginTop: 8, width: 43 }}
-                  />
-                ) : (
-                  <Ionicons
-                    className='top-2'
-                    name='checkmark-circle'
-                    size={43}
-                    color={canSave ? '#18685f' : '#A0A1A0'}
-                  />
-                )}
-              </TouchableOpacity>
-            ) : (
-              <View className='flex-row items-center gap-4'>
-                {isAdmin && !!property && (
-                  <TouchableOpacity hitSlop={8} onPress={startEditing}>
-                    <Ionicons
-                      className='top-2'
-                      color={'#0D3C36'}
-                      name='create-outline'
-                      size={43}
-                    />
-                  </TouchableOpacity>
-                )}
-                <TouchableOpacity
-                  onPress={() => {
-                    toggleSave()
-                  }}
-                  disabled={saveLoading}>
-                  {isSaved ? (
-                    <Ionicons
-                      className='top-2'
-                      color={'#0D3C36'}
-                      name='bookmark'
-                      size={43}
-                    />
-                  ) : (
-                    <Ionicons
-                      className='top-2'
-                      color={'#0D3C36'}
-                      name='bookmark-outline'
-                      size={43}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-
-          {/* Image Slider Section Container */}
+          {/* Image + floating buttons */}
           <View
-            className='bg-gray-100 rounded-[20px] overflow-hidden'
+            className='bg-gray-100 rounded-[20px] overflow-hidden mt-9'
             style={{
               height: imageHeight,
               boxShadow: '0px 0px 10px rgba(0,0,0,0.25)',
@@ -671,13 +725,79 @@ export default function ProductScreen() {
               />
             )}
 
+            {/* Floating top buttons (overlay) */}
+            <View className='absolute top-4 left-4 right-4 z-20 flex-row justify-between items-center'>
+              {/* Back / Cancel button */}
+              <TouchableOpacity
+                onPress={isEditing ? handleCancelEdit : () => router.back()}
+                hitSlop={8}
+                className='w-11 h-11 rounded-full bg-black/40 items-center justify-center'
+                style={{ boxShadow: '0px 2px 6px rgba(0,0,0,0.25)' }}>
+                <Ionicons
+                  name={isEditing ? 'close' : 'arrow-back'}
+                  size={22}
+                  color='white'
+                />
+              </TouchableOpacity>
+
+              {/* Right side: Save/Edit (view) OR checkmark (edit) */}
+              {isEditing ? (
+                <TouchableOpacity
+                  onPress={handleSave}
+                  disabled={!canSave}
+                  hitSlop={8}
+                  className={`w-11 h-11 rounded-full items-center justify-center ${
+                    canSave ? 'bg-primaryGrn' : 'bg-black/40'
+                  }`}
+                  style={{ boxShadow: '0px 2px 6px rgba(0,0,0,0.25)' }}>
+                  {saving ? (
+                    <ActivityIndicator size='small' color='white' />
+                  ) : (
+                    <Ionicons
+                      name='checkmark'
+                      size={24}
+                      color={canSave ? 'white' : '#C7C7CC'}
+                    />
+                  )}
+                </TouchableOpacity>
+              ) : (
+                <View className='flex-row gap-2'>
+                  {isAdmin && !!property && (
+                    <TouchableOpacity
+                      hitSlop={8}
+                      onPress={startEditing}
+                      className='w-11 h-11 rounded-full bg-black/40 items-center justify-center'
+                      style={{ boxShadow: '0px 2px 6px rgba(0,0,0,0.25)' }}>
+                      <Ionicons name='create-outline' size={22} color='white' />
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    onPress={toggleSave}
+                    disabled={saveLoading}
+                    hitSlop={8}
+                    className='w-11 h-11 rounded-full bg-black/40 items-center justify-center'
+                    style={{ boxShadow: '0px 2px 6px rgba(0,0,0,0.25)' }}>
+                    {saveLoading ? (
+                      <ActivityIndicator size='small' color='white' />
+                    ) : (
+                      <Ionicons
+                        name={isSaved ? 'bookmark' : 'bookmark-outline'}
+                        size={22}
+                        color={isSaved ? '#FF714C' : 'white'}
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+
             {/* Photo controls (edit mode only) */}
             {isEditing && images.length > 0 && (
               <>
                 <TouchableOpacity
                   hitSlop={8}
                   onPress={removeActiveImage}
-                  className='absolute top-3 right-3 w-10 h-10 rounded-full bg-SecondaryOrg items-center justify-center'
+                  className='absolute top-20 right-4 w-10 h-10 rounded-full bg-SecondaryOrg items-center justify-center'
                   style={{ boxShadow: '0px 2px 4px rgba(0,0,0,0.3)' }}>
                   <Ionicons name='trash-outline' size={20} color='white' />
                 </TouchableOpacity>
@@ -964,7 +1084,6 @@ export default function ProductScreen() {
                     nestedScrollEnabled
                   />
 
-                  {/* Back to property location */}
                   <TouchableOpacity
                     onPress={() => setMapKey(k => k + 1)}
                     hitSlop={8}
@@ -978,7 +1097,6 @@ export default function ProductScreen() {
 
             {isEditing ? (
               <>
-                {/* Contact number */}
                 <Field
                   label='Realtor WhatsApp'
                   value={form.realtorNumber}
@@ -991,7 +1109,6 @@ export default function ProductScreen() {
                   underlineColorAndroid='transparent'
                 />
 
-                {/* Status */}
                 <View className='gap-3 mt-5'>
                   <ToggleRow
                     title='Featured property'
@@ -1017,7 +1134,6 @@ export default function ProductScreen() {
               </>
             ) : (
               <>
-                {/* Open full map */}
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={() =>
@@ -1036,7 +1152,6 @@ export default function ProductScreen() {
                     View full map
                   </Text>
                 </TouchableOpacity>
-                {/*WhatsApp contact button */}
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={handleWhatsAppInquiry}
@@ -1062,7 +1177,11 @@ export default function ProductScreen() {
                     <TouchableOpacity
                       onPress={handleMarkSold}
                       className='flex-row items-center justify-center gap-2 mb-5 py-3 px-5 rounded-2xl bg-green-500'>
-                      <Ionicons name='checkmark-done' size={25} color='white' />
+                      <Ionicons
+                        name='checkmark-done'
+                        size={25}
+                        color='white'
+                      />
                       <Text className='font-rubik-semiBold text-lg text-white'>
                         Mark As Sold
                       </Text>
@@ -1124,7 +1243,6 @@ const Badge = ({
   </View>
 )
 
-// Same badge, but the value has − / + controls (bedrooms, bathrooms)
 const StepBadge = ({
   value,
   onChange,
@@ -1157,7 +1275,6 @@ const StepBadge = ({
   </View>
 )
 
-// Same badge, but the value is an input (area in m²)
 const AreaBadge = ({
   value,
   onChange,

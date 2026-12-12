@@ -138,7 +138,7 @@ const PropertyCard = ({ item, showDescription ,showArea,showUnsaveButton,onUnsav
                   onPress={()=>{
                     toggleSave()
                   }}
-                  className='flex-row items-center justify-center gap-2 mb-2 py-3  mx-4 rounded-2xl bg-red-500'>
+                  className='flex-row items-center justify-center gap-2 mb-2 py-3  mx-4 rounded-2xl bg-primaryGrn'>
                   {saveLoading?(<ActivityIndicator size={24} color='white'/>):(<Ionicons name='bookmark-outline' size={24} color='white' />)}
                   <Text numberOfLines={1} className='font-rubik-semiBold text-lg text-white'>
                     Remove
