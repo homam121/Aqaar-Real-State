@@ -1,7 +1,7 @@
 import { useUserStore } from '@/store/userStore'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Tabs } from 'expo-router'
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import {
   Image,
   Keyboard,
@@ -10,6 +10,11 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type TabBarProps = Parameters<
@@ -34,6 +39,14 @@ const TAB_CONFIG: Record<string, TabConfig> = {
 
 const ACTIVE_COLOR = '#FF714C'
 const INACTIVE_COLOR = '#8E8E93'
+// Same color as the active icon and label, at 15% opacity (26 = 15% in hex alpha)
+const ACTIVE_BG = `${ACTIVE_COLOR}18`
+
+const BAR_PADDING = 6 // space between the bar edge and the tabs
+const INDICATOR_INSET = 2 // keeps neighbouring highlights from touching the edges
+
+// Slightly soft spring: smooth landing, almost no overshoot
+const INDICATOR_SPRING = { damping: 22, stiffness: 240, mass: 0.9 }
 
 function useKeyboardVisible() {
   const [visible, setVisible] = useState(false)
@@ -60,8 +73,6 @@ export default function FloatingTabBar({
   const isAdmin = useUserStore(s => s.isAdmin)
   const avatarUrl = useUserStore(s => s.avatarUrl)
   const keyboardVisible = useKeyboardVisible()
-
-  if (keyboardVisible) return null
 
   const shortSide = Math.min(width, height)
   const isTablet = shortSide >= 600
@@ -93,6 +104,37 @@ export default function FloatingTabBar({
       )
     })
 
+  // ─── Sliding highlight ───
+  // Tabs are flex-1, so every tab is the same width and we can compute the
+  // highlight position without measuring anything.
+  const itemWidth =
+    (barWidth - BAR_PADDING * 2) / Math.max(visibleRoutes.length, 1)
+  const activeVisibleIndex = visibleRoutes.findIndex(
+    ({ index }) => index === state.index,
+  )
+
+  const translateX = useSharedValue(Math.max(activeVisibleIndex, 0) * itemWidth)
+  const lastItemWidth = useRef(itemWidth)
+
+  useEffect(() => {
+    const target = Math.max(activeVisibleIndex, 0) * itemWidth
+
+    if (lastItemWidth.current !== itemWidth) {
+      // The bar itself changed size (rotation, resize): jump, don't slide
+      lastItemWidth.current = itemWidth
+      translateX.value = target
+    } else {
+      translateX.value = withSpring(target, INDICATOR_SPRING)
+    }
+  }, [activeVisibleIndex, itemWidth, translateX])
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }))
+
+  // Hooks above must always run, so this early return comes after them
+  if (keyboardVisible) return null
+
   return (
     <View
       pointerEvents='box-none'
@@ -107,11 +149,33 @@ export default function FloatingTabBar({
         paddingRight: sideRight,
       }}>
       <View
-        className='flex-row rounded-full bg-white/95 p-1.5'
+        className='flex-row rounded-full bg-white/95'
         style={{
           width: barWidth,
+          padding: BAR_PADDING,
+          // Keep the bar left-to-right on RTL phones so the highlight lines up
+          direction: 'ltr',
           boxShadow: '0px 6px 20px rgba(0,0,0,0.14)',
         }}>
+        {/* Highlight pill: slides between tabs behind the icon and label */}
+        {activeVisibleIndex >= 0 && (
+          <Animated.View
+            pointerEvents='none'
+            style={[
+              {
+                position: 'absolute',
+                top: BAR_PADDING,
+                bottom: BAR_PADDING,
+                left: BAR_PADDING + INDICATOR_INSET,
+                width: itemWidth - INDICATOR_INSET * 2,
+                borderRadius: 27,
+                backgroundColor: ACTIVE_BG,
+              },
+              indicatorStyle,
+            ]}
+          />
+        )}
+
         {visibleRoutes.map(({ route, index }) => {
           const config = TAB_CONFIG[route.name]
           const { options } = descriptors[route.key]
