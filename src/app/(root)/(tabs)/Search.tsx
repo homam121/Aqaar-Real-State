@@ -353,6 +353,7 @@ const Search = () => {
         </View>
       ) : (
         <Animated.FlatList
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 100, flexGrow: 1 }}
           ListHeaderComponent={listHeaderCmpt}
           ListEmptyComponent={listEmptyComponent}

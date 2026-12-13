@@ -459,6 +459,7 @@ const Home = () => {
   return (
     <SafeAreaView className='flex-1'>
       <Animated.FlatList
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
         scrollEnabled={scrollEnabled}
         nestedScrollEnabled={true}

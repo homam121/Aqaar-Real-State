@@ -1,6 +1,7 @@
 import useUserSync from '@/hooks/useUserSync'
 import { useAuth } from '@clerk/clerk-expo'
-import { Redirect, Stack } from 'expo-router'
+import { Redirect } from 'expo-router'
+import { Stack } from 'expo-router/js-stack'
 import { ActivityIndicator, View } from 'react-native'
 
 export default function App() {
@@ -18,12 +19,21 @@ export default function App() {
   if (!isSignedIn) return <Redirect href='/sign-in' />
 
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'default' }}>
-      <Stack.Screen name='(tabs)' options={{ animation: 'none' }} />
-      <Stack.Screen name='property/[id]' />
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'default',
+        cardStyle: { backgroundColor: '#E8E8E8' },
+        cardShadowEnabled: false,
+        cardOverlayEnabled: false,
+      }}>
+      <Stack.Screen
+        name='property/[id]'
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen
         name='property/map'
-        options={{ animation: 'fade_from_bottom' }}
+        options={{ animation: 'slide_from_bottom' }}
       />
     </Stack>
   )

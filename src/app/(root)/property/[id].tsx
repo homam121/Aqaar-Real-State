@@ -192,6 +192,14 @@ export default function ProductScreen() {
   const [detecting, setDetecting] = useState(false)
   const initialRef = useRef('')
 
+  const [mapReady, setMapReady] = useState(false)
+
+  useEffect(() => {
+    // Show the map after the push animation has finished
+    const timer = setTimeout(() => setMapReady(true), 450)
+    return () => clearTimeout(timer)
+  }, [])
+
   const sliderWidth = width * 0.92
   const imageHeight = sliderWidth - sliderWidth * 0.3
 
@@ -542,7 +550,7 @@ export default function ProductScreen() {
       <SafeAreaView className='flex-1 bg-white'>
         <ScrollView
           contentContainerStyle={{
-            paddingTop: 8,
+            paddingTop: 36,
             paddingBottom: 40,
             alignItems: 'center',
           }}
@@ -555,6 +563,12 @@ export default function ProductScreen() {
               overflow: 'hidden',
             }}>
             <SkeletonBlock className='h-full w-full' />
+            <TouchableOpacity
+              onPress={() => router.back()}
+              hitSlop={8}
+              className='absolute top-4 left-4 h-11 w-11 items-center justify-center rounded-full bg-black/40'>
+              <Ionicons name='arrow-back' size={22} color='white' />
+            </TouchableOpacity>
           </View>
 
           <View
@@ -568,18 +582,9 @@ export default function ProductScreen() {
               }}
             />
             <View className='flex-row gap-2'>
-              <SkeletonBlock
-                className='h-3 w-3'
-                style={{ borderRadius: 6 }}
-              />
-              <SkeletonBlock
-                className='h-3 w-6'
-                style={{ borderRadius: 6 }}
-              />
-              <SkeletonBlock
-                className='h-3 w-3'
-                style={{ borderRadius: 6 }}
-              />
+              <SkeletonBlock className='h-3 w-3' style={{ borderRadius: 6 }} />
+              <SkeletonBlock className='h-3 w-6' style={{ borderRadius: 6 }} />
+              <SkeletonBlock className='h-3 w-3' style={{ borderRadius: 6 }} />
             </View>
           </View>
 
@@ -1068,32 +1073,43 @@ export default function ProductScreen() {
               </View>
             )}
 
-            {/* Map */}
             <View
-              className='mt-4 mb-3 h-80 rounded-[20px] overflow-hidden bg-gray-100 items-center justify-center'
-              style={{ boxShadow: '0px 0px 5px rgba(0,0,0,0.2)' }}>
-              {isEditing && !editCoords ? (
-                <Text className='font-rubik-regular text-SecondaryGry text-center px-8'>
-                  Enter valid coordinates to preview the map.
-                </Text>
-              ) : (
-                <>
-                  <WebView
-                    key={`${mapKey}-${latitude},${longitude}`}
-                    source={{ uri: mapUrl }}
-                    nestedScrollEnabled
-                  />
+  className='mt-4 mb-3 h-80 overflow-hidden rounded-[20px] bg-gray-100'
+  style={{ boxShadow: '0px 0px 5px rgba(0,0,0,0.2)' }}>
+  {isEditing && !editCoords ? (
+    <View className='flex-1 items-center justify-center px-8'>
+      <Text className='text-center font-rubik-regular text-SecondaryGry'>
+        Enter valid coordinates to preview the map.
+      </Text>
+    </View>
+  ) : (
+    <>
+      {mapReady ? (
+        <WebView
+          key={`${mapKey}-${latitude},${longitude}`}
+          source={{ uri: mapUrl }}
+          nestedScrollEnabled
+          onError={e => console.log('Map error:', e.nativeEvent)}
+          onHttpError={e =>
+            console.log('Map HTTP error:', e.nativeEvent.statusCode)
+          }
+        />
+      ) : (
+        <View className='flex-1 items-center justify-center'>
+          <ActivityIndicator color='#FF714C' />
+        </View>
+      )}
 
-                  <TouchableOpacity
-                    onPress={() => setMapKey(k => k + 1)}
-                    hitSlop={8}
-                    className='absolute top-3 right-3 w-10 h-10 rounded-full bg-white items-center justify-center'
-                    style={{ boxShadow: '0px 2px 4px rgba(0,0,0,0.3)' }}>
-                    <Ionicons name='locate' size={22} color='#0D3C36' />
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
+      <TouchableOpacity
+        onPress={() => setMapKey(k => k + 1)}
+        hitSlop={8}
+        className='absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full bg-white'
+        style={{ boxShadow: '0px 2px 4px rgba(0,0,0,0.3)' }}>
+        <Ionicons name='locate' size={22} color='#0D3C36' />
+      </TouchableOpacity>
+    </>
+  )}
+</View>
 
             {isEditing ? (
               <>
@@ -1177,11 +1193,7 @@ export default function ProductScreen() {
                     <TouchableOpacity
                       onPress={handleMarkSold}
                       className='flex-row items-center justify-center gap-2 mb-5 py-3 px-5 rounded-2xl bg-green-500'>
-                      <Ionicons
-                        name='checkmark-done'
-                        size={25}
-                        color='white'
-                      />
+                      <Ionicons name='checkmark-done' size={25} color='white' />
                       <Text className='font-rubik-semiBold text-lg text-white'>
                         Mark As Sold
                       </Text>
