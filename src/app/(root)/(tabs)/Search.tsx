@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/supabase'
-import AnimatedActivityIndicator from '@/src/components/AnimatedActivityIndicator'
 import AnimatedPropertyCard from '@/src/components/AnimatedPropertyCard'
 import FiltersModal from '@/src/components/FiltersModal'
 import { PropertyProps } from '@/src/types/types'
@@ -16,8 +15,12 @@ import {
   View,
 } from 'react-native'
 import Animated, {
+  Easing,
   useAnimatedScrollHandler,
+  useAnimatedStyle,
   useSharedValue,
+  withRepeat,
+  withTiming,
 } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -28,6 +31,31 @@ type ListItem =
   | { __kind: 'property'; property: PropertyProps }
 
 const SEARCH_BAR_ITEM: ListItem = { __kind: 'searchBar' }
+
+// ─── Pulse block used across all skeletons ───
+const SkeletonBlock = ({
+  className,
+  style,
+}: {
+  className?: string
+  style?: any
+}) => {
+  const opacity = useSharedValue(0.5)
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    )
+  }, [])
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
+  return (
+    <Animated.View
+      className={`bg-gray-200 ${className ?? ''}`}
+      style={[style, animatedStyle]}
+    />
+  )
+}
 
 const Search = () => {
   const [loading, setLoading] = useState(false)
@@ -84,6 +112,9 @@ const Search = () => {
   const fetchResult = useCallback(
     async (opts?: { silent?: boolean }) => {
       const silent = opts?.silent ?? false
+
+      // Clear previous errors when starting a new fetch
+      if (!silent) setFetchError(null)
 
       if (!hasFetchedOnce.current && !silent) {
         setLoading(true)
@@ -196,7 +227,7 @@ const Search = () => {
   const searchBarElement = useMemo(
     () => (
       <View
-        className='w-full bg-transparent px-9 pb-5 pt-2'
+        className='w-full bg-primary px-9 pb-5 pt-2'
         style={{ zIndex: 10 }}>
         <TouchableOpacity
           hitSlop={5}
@@ -285,10 +316,72 @@ const Search = () => {
     [ITEM_HEIGHT, scrollY, searchBarElement],
   )
 
-  const showFullScreenLoader =
-    loading && !hasFetchedOnce.current && result.length === 0
+  // ─── Skeleton for Search (matches AnimatedPropertyCard layout) ───
+  const listSkeleton = useMemo(
+    () => (
+      <View className='pt-2'>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <View
+            key={i}
+            style={{
+              marginHorizontal: 15,
+              marginBottom: 12,
+              backgroundColor: '#fff',
+              borderTopLeftRadius: 125,
+              borderTopRightRadius: 16,
+              borderBottomLeftRadius: 16,
+              borderBottomRightRadius: 16,
+              elevation: 4,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.15,
+              shadowRadius: 4,
+            }}>
+            <View className='flex-row gap-3 px-4 py-2 justify-between'>
+              <View
+                className='my-1'
+                style={{
+                  borderRadius: 24,
+                  justifyContent: 'center',
+                  boxShadow: '0px 2px 5px rgba(0,0,0,0.25)',
+                }}>
+                <SkeletonBlock
+                  className='h-24 w-32 self-center'
+                  style={{ borderRadius: 24 }}
+                />
+              </View>
 
-  const listEmptyComponent = useMemo(
+              <View className='flex-1 justify-between gap-1 pb-1 pl-3 pr-1 pt-2'>
+                <View>
+                  <SkeletonBlock className='mb-2 h-5 w-4/5 rounded-full' />
+                  <SkeletonBlock className='h-3 w-3/5 rounded-full' />
+                </View>
+
+                <View className='flex-row gap-3'>
+                  <SkeletonBlock className='h-3 w-8 rounded-full' />
+                  <SkeletonBlock className='h-3 w-8 rounded-full' />
+                  <SkeletonBlock className='h-3 w-10 rounded-full' />
+                </View>
+
+                <SkeletonBlock className='h-4 w-20 self-end rounded-full' />
+              </View>
+            </View>
+
+            {/* Description separator + lines (because showDescription=true) */}
+            <View className='mx-7 border-[0.5px] border-gray-300/40' />
+            <View className='px-7 pb-5 pt-3 gap-2'>
+              <SkeletonBlock className='h-3 w-full rounded-full' />
+              <SkeletonBlock className='h-3 w-11/12 rounded-full' />
+              <SkeletonBlock className='h-3 w-3/4 rounded-full' />
+            </View>
+          </View>
+        ))}
+      </View>
+    ),
+    [],
+  )
+
+  const listEmptyOrErrorComponent = useMemo(
     () =>
       fetchError ? (
         <View className='items-center px-8 pt-10 pb-20'>
@@ -343,53 +436,54 @@ const Search = () => {
   )
 
   return (
-    <SafeAreaView className='flex-1 bg-primary gap-5'>
-      {showFullScreenLoader ? (
-        <View className='flex-1 justify-center items-center gap-4'>
-          <AnimatedActivityIndicator />
-          <Text className='font-rubik-medium text-base text-TextColorPrimary'>
-            Searching...
-          </Text>
-        </View>
-      ) : (
-        <Animated.FlatList
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 100, flexGrow: 1 }}
-          ListHeaderComponent={listHeaderCmpt}
-          ListEmptyComponent={listEmptyComponent}
-          stickyHeaderIndices={[1]}
-          data={listData}
-          keyExtractor={item =>
-            item.__kind === 'searchBar'
-              ? 'search-bar'
-              : `property-${item.property.id}`
-          }
-          onScroll={scrollHandler}
-          scrollEventThrottle={16}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor='#FF714C'
-              colors={['#FF714C']}
-              progressBackgroundColor='#FFFFFF'
-            />
-          }
-          renderItem={renderItem}
-          ItemSeparatorComponent={({ leadingItem }) =>
-            (leadingItem as ListItem | undefined)?.__kind === 'searchBar' ? null : (
-              <View className='py-2' />
+    <SafeAreaView className='flex-1 bg-primary'>
+      <Animated.FlatList
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100, flexGrow: 1 }}
+        ListHeaderComponent={listHeaderCmpt}
+        ListFooterComponent={
+          // This ensures the skeleton, error, and empty states show below the sticky search bar
+          result.length === 0 ? (
+            loading && !hasFetchedOnce.current ? (
+              listSkeleton
+            ) : (
+              listEmptyOrErrorComponent
             )
-          }
-          removeClippedSubviews={true}
-          windowSize={5}
-          initialNumToRender={8}
-        />
-      )}
+          ) : null
+        }
+        stickyHeaderIndices={[1]}
+        data={listData}
+        keyExtractor={item =>
+          item.__kind === 'searchBar'
+            ? 'search-bar'
+            : `property-${item.property.id}`
+        }
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor='#FF714C'
+            colors={['#FF714C']}
+            progressBackgroundColor='#FFFFFF'
+          />
+        }
+        renderItem={renderItem}
+        ItemSeparatorComponent={({ leadingItem }) =>
+          (leadingItem as ListItem | undefined)?.__kind ===
+          'searchBar' ? null : (
+            <View className='py-2' />
+          )
+        }
+        removeClippedSubviews={true}
+        windowSize={5}
+        initialNumToRender={8}
+      />
 
       <FiltersModal visible={showModal} onClose={() => setShowModal(false)} />
     </SafeAreaView>
   )
 }
 
-export default Search
+export default Search 

@@ -237,6 +237,7 @@ const signIn = () => {
                   <TextInputField
                     title='Code'
                     placeholder='000000'
+                    placeholderTextColor={'#A0A1A0'}
                     maxLength={6}
                     value={code}
                     onChangeText={(t) => {
