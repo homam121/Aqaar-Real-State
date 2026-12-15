@@ -227,7 +227,7 @@ const Search = () => {
   const searchBarElement = useMemo(
     () => (
       <View
-        className='w-full bg-primary px-9 pb-5 pt-2'
+        className='w-full bg-transparent px-9 pb-5 pt-2'
         style={{ zIndex: 10 }}>
         <TouchableOpacity
           hitSlop={5}
