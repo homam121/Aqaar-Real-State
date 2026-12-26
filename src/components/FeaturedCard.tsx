@@ -58,61 +58,94 @@ const FeaturedCard = ({ item, animationValue }: FeaturedCardProps) => {
         alignSelf: 'center',
       },cardStyle]}
       >
-      <TouchableOpacity activeOpacity={0.8} onPress={()=>router.push(`/(root)/property/${item.id}`)}>
-        <Image
-          source={{uri:item.images[0]}}
-          className='w-full h-44'
-          resizeMode='cover'
-        />
-        <View className='pl-3 pr-1 pb-3 pt-2 bg-white'>
-          <View
-            className='self-end px-2 rounded-tl-xl'
-            style={{ backgroundColor: 'rgba(255, 113, 76, 0.8)' }}>
-            <Text className='text-right text-sm color-white font-rubik-semiBold'>
-              {item.type}
-            </Text>
-          </View>
-          <Text
-            numberOfLines={1}
-            className='font-rubik-semiBold text-lg color-TextColorPrimary pt-1 mb-1'>
-            {item.title}
+      <TouchableOpacity
+  activeOpacity={0.8}
+  onPress={() => router.push(`/(root)/property/${item.id}`)}>
+  <View className='relative w-full h-44'>
+    <Image
+      source={{ uri: item.images[0] }}
+      className='w-full h-full'
+      resizeMode='cover'
+    />
+    {item.is_sold && (
+      <View
+        pointerEvents='none'
+        className='absolute inset-0 bg-black/45 items-center justify-center'>
+        <View
+          style={{
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.3,
+            shadowRadius: 4,
+            elevation: 5,
+          }}
+          className='flex-row items-center gap-1.5 bg-primaryGrn px-3.5 py-1 rounded-full border border-SecondaryOrg/60'>
+          <View className='w-1.5 h-1.5 rounded-full bg-SecondaryOrg' />
+          <Text className='font-rubik-semiBold text-SecondaryOrg text-xs tracking-widest uppercase'>
+            Sold
           </Text>
-          <View className='gap-1'>
-            <View className='flex-row'>
-              <Entypo name='location' size={14} color='#0D3C36' />
-              <Text
-                numberOfLines={1}
-                className='pl-1 text-sm font-rubik-light color-TextColorPrimary pr-5'>
-                {item.address}
-              </Text>
-            </View>
-            <View className='flex-row gap-3'>
-              <View className='flex-row '>
-                <View className='w-5 justify-end'>
-                  <Ionicons name='bed' size={15} color='#0D3C36' />
-                </View>
-                <Text className='pl-1 text-sm font-rubik-light'>
-                  {item.bedrooms}
-                </Text>
-              </View>
-              <View className='flex-row '>
-                <View className=' w-5 justify-end pl-1 '>
-                  <FontAwesome5 name='toilet' size={14} color='#0D3C36' />
-                </View>
-                <Text className='pl-1 text-sm font-rubik-light'>
-                  {item.bathrooms}
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View className='self-end pr-2'>
-            <Text className='text-SecondaryOrg font-rubik-semiBold'>
-              {formatPrice(item.price)}
-        
-            </Text>
-          </View>
         </View>
-      </TouchableOpacity>
+      </View>
+    )}
+  </View>
+
+  <View
+    className={`pl-3 pr-1 pb-3 pt-2 ${
+      item.is_sold ? 'bg-[#ffffffe7]' : 'bg-white'
+    }`}>
+    <View
+      className='self-end px-2 rounded-tl-xl'
+      style={{ backgroundColor: 'rgba(255, 113, 76, 0.8)' }}>
+      <Text className='text-right text-sm color-white font-rubik-semiBold'>
+        {item.type}
+      </Text>
+    </View>
+    <Text
+      numberOfLines={1}
+      className={`font-rubik-semiBold text-lg color-TextColorPrimary pt-1 mb-1 ${
+        item.is_sold ? 'line-through opacity-60' : ''
+      }`}>
+      {item.title}
+    </Text>
+    <View className={`gap-1 ${item.is_sold ? 'opacity-60' : ''}`}>
+      <View className='flex-row'>
+        <Entypo name='location' size={14} color='#0D3C36' />
+        <Text
+          numberOfLines={1}
+          className='pl-1 text-sm font-rubik-light color-TextColorPrimary pr-5'>
+          {item.address}
+        </Text>
+      </View>
+      <View className='flex-row gap-3'>
+        <View className='flex-row'>
+          <View className='w-5 justify-end'>
+            <Ionicons name='bed' size={15} color='#0D3C36' />
+          </View>
+          <Text className='pl-1 text-sm font-rubik-light'>
+            {item.bedrooms}
+          </Text>
+        </View>
+        <View className='flex-row'>
+          <View className='w-5 justify-end pl-1'>
+            <FontAwesome5 name='toilet' size={14} color='#0D3C36' />
+          </View>
+          <Text className='pl-1 text-sm font-rubik-light'>
+            {item.bathrooms}
+          </Text>
+        </View>
+      </View>
+    </View>
+    <View className='self-end pr-2'>
+      <Text
+        className={`text-SecondaryOrg font-rubik-semiBold ${
+          item.is_sold ? 'line-through opacity-60' : ''
+        }`}>
+        {formatPrice(item.price)}
+      </Text>
+    </View>
+  </View>
+</TouchableOpacity>
+
     </Animated.View>
   )
 }

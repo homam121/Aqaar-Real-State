@@ -193,6 +193,7 @@ export default function ProductScreen() {
   const initialRef = useRef('')
 
   const [mapReady, setMapReady] = useState(false)
+  const isDisabled = !property?.realtor_number?.trim() || property.is_sold
 
   useEffect(() => {
     // Show the map after the push animation has finished
@@ -725,6 +726,28 @@ export default function ProductScreen() {
                       resizeMode='cover'
                       style={{ width: sliderWidth, height: imageHeight }}
                     />
+                    {property?.is_sold && (
+                      <View
+                        pointerEvents='none'
+                        className='absolute inset-0 bg-black/30 items-center justify-center'>
+                        <View
+  style={{
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  }}
+  className="absolute bottom-4 left-4 flex-row items-center gap-2 bg-primaryGrn px-4 py-1.5 rounded-full border border-SecondaryOrg/60"
+>
+  <View className="w-2 h-2 rounded-full bg-SecondaryOrg" />
+  <Text className="font-rubik-semiBold text-SecondaryOrg text-sm tracking-widest uppercase">
+    Sold
+  </Text>
+</View>
+
+                      </View>
+                    )}
                   </TouchableOpacity>
                 )}
               />
@@ -912,7 +935,8 @@ export default function ProductScreen() {
               </View>
             ) : (
               <>
-                <Text className='font-rubik-semiBold text-3xl text-TextColorPrimary'>
+                <Text
+                  className={`font-rubik-semiBold text-3xl text-TextColorPrimary ${property?.is_sold && 'line-through'}`}>
                   {property?.title}
                 </Text>
                 <View className='mt-3'>
@@ -1074,42 +1098,42 @@ export default function ProductScreen() {
             )}
 
             <View
-  className='mt-4 mb-3 h-80 overflow-hidden rounded-[20px] bg-gray-100'
-  style={{ boxShadow: '0px 0px 5px rgba(0,0,0,0.2)' }}>
-  {isEditing && !editCoords ? (
-    <View className='flex-1 items-center justify-center px-8'>
-      <Text className='text-center font-rubik-regular text-SecondaryGry'>
-        Enter valid coordinates to preview the map.
-      </Text>
-    </View>
-  ) : (
-    <>
-      {mapReady ? (
-        <WebView
-          key={`${mapKey}-${latitude},${longitude}`}
-          source={{ uri: mapUrl }}
-          nestedScrollEnabled
-          onError={e => console.log('Map error:', e.nativeEvent)}
-          onHttpError={e =>
-            console.log('Map HTTP error:', e.nativeEvent.statusCode)
-          }
-        />
-      ) : (
-        <View className='flex-1 items-center justify-center'>
-          <ActivityIndicator color='#FF714C' />
-        </View>
-      )}
+              className='mt-4 mb-3 h-80 overflow-hidden rounded-[20px] bg-gray-100'
+              style={{ boxShadow: '0px 0px 5px rgba(0,0,0,0.2)' }}>
+              {isEditing && !editCoords ? (
+                <View className='flex-1 items-center justify-center px-8'>
+                  <Text className='text-center font-rubik-regular text-SecondaryGry'>
+                    Enter valid coordinates to preview the map.
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  {mapReady ? (
+                    <WebView
+                      key={`${mapKey}-${latitude},${longitude}`}
+                      source={{ uri: mapUrl }}
+                      nestedScrollEnabled
+                      onError={e => console.log('Map error:', e.nativeEvent)}
+                      onHttpError={e =>
+                        console.log('Map HTTP error:', e.nativeEvent.statusCode)
+                      }
+                    />
+                  ) : (
+                    <View className='flex-1 items-center justify-center'>
+                      <ActivityIndicator color='#FF714C' />
+                    </View>
+                  )}
 
-      <TouchableOpacity
-        onPress={() => setMapKey(k => k + 1)}
-        hitSlop={8}
-        className='absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full bg-white'
-        style={{ boxShadow: '0px 2px 4px rgba(0,0,0,0.3)' }}>
-        <Ionicons name='locate' size={22} color='#0D3C36' />
-      </TouchableOpacity>
-    </>
-  )}
-</View>
+                  <TouchableOpacity
+                    onPress={() => setMapKey(k => k + 1)}
+                    hitSlop={8}
+                    className='absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full bg-white'
+                    style={{ boxShadow: '0px 2px 4px rgba(0,0,0,0.3)' }}>
+                    <Ionicons name='locate' size={22} color='#0D3C36' />
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
 
             {isEditing ? (
               <>
@@ -1171,9 +1195,9 @@ export default function ProductScreen() {
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={handleWhatsAppInquiry}
-                  disabled={!property?.realtor_number?.trim()}
+                  disabled={isDisabled}
                   className={`flex-row items-center justify-center gap-2 mb-5 py-3 rounded-2xl bg-green-500 ${
-                    !property?.realtor_number?.trim() ? 'opacity-50' : ''
+                    isDisabled ? 'opacity-50' : ''
                   }`}>
                   <Ionicons name='logo-whatsapp' size={22} color='white' />
                   <Text className='font-rubik-semiBold text-lg text-white'>
