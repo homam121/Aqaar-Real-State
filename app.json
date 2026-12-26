@@ -50,7 +50,10 @@
         {
           "locationWhenInUsePermission": "Used to fill in the property's coordinates."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
