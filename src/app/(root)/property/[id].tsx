@@ -240,24 +240,29 @@ export default function ProductScreen() {
     )
   }
 
-  const handleMarkSold = () => {
+  const handleToggleSold = () => {
+    const isSold = !!property?.is_sold
     Alert.alert(
-      'Mark As Sold',
-      `Are you sure that you want to mark ${property?.title} as sold ?`,
+      isSold ? 'Unmark As Sold' : 'Mark As Sold',
+      isSold
+        ? `Are you sure that you want to mark ${property?.title} as available again?`
+        : `Are you sure that you want to mark ${property?.title} as sold?`,
       [
         {
-          text: 'Mark',
+          text: isSold ? 'Unmark' : 'Mark',
           onPress: async () => {
             const { data, error } = await authSupabase
               .from('properties')
-              .update({ is_sold: true })
+              .update({ is_sold: !isSold })
               .eq('id', id)
               .select('id')
             if (error || !data || data.length === 0) {
               Alert.alert('Could not update', 'Check your admin permissions.')
               return
             }
-            setProperty(prev => (prev ? { ...prev, is_sold: true } : prev))
+            setProperty(prev =>
+              prev ? { ...prev, is_sold: !isSold } : prev,
+            )
           },
         },
         { text: 'Cancel', style: 'cancel' },
@@ -1215,11 +1220,17 @@ export default function ProductScreen() {
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      onPress={handleMarkSold}
-                      className='flex-row items-center justify-center gap-2 mb-5 py-3 px-5 rounded-2xl bg-green-500'>
-                      <Ionicons name='checkmark-done' size={25} color='white' />
+                      onPress={handleToggleSold}
+                      className={`flex-row items-center justify-center gap-2 mb-5 py-3 px-5 rounded-2xl ${
+                        property?.is_sold ? 'bg-primaryGrn' : 'bg-green-500'
+                      }`}>
+                      <Ionicons
+                        name={property?.is_sold ? 'refresh' : 'checkmark-done'}
+                        size={25}
+                        color='white'
+                      />
                       <Text className='font-rubik-semiBold text-lg text-white'>
-                        Mark As Sold
+                        {property?.is_sold ? 'Unmark As Sold' : 'Mark As Sold'}
                       </Text>
                     </TouchableOpacity>
                   </View>
